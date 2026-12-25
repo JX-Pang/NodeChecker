@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>NodeChecker</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body data-theme="light">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9" opacity="0.5"/>
+            <circle cx="12" cy="12" r="5" opacity="0.8"/>
+            <line x1="12" y1="12" x2="18.2" y2="5.8"/>
+            <circle cx="18.2" cy="5.8" r="2" fill="#4ade80" stroke="none"/>
+            <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">NodeChecker</div>
+          <div class="brand-ver" id="appVer">v1.0.0</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-dot"></span>检测工作台
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-dot"></span>历史报告
+        </button>
+        <button class="nav-item" data-view="about">
+          <span class="nav-dot"></span>安全与说明
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="core-status" id="coreStatus">内核检查中...</div>
+        <button class="ghost-btn full" id="themeToggle">切换深色模式</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Dashboard View -->
+      <section class="view active" id="view-dashboard">
+        <header class="topbar">
+          <div>
+            <h1>机场节点 AI 与性能检测</h1>
+            <p class="subtitle">隔离运行 · 不改系统代理 · 不修改 FlClash 原配置 · 报告自动脱敏</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn secondary" id="btnRefresh">重新扫描 FlClash</button>
+            <button class="btn secondary" id="btnImportYaml">导入 YAML</button>
+            <button class="btn secondary" id="btnImportUrl">导入订阅链接</button>
+          </div>
+        </header>
+
+        <div id="bannerNote" class="banner hidden"></div>
+
+        <!-- Airports row -->
+        <div class="section-head">
+          <span class="section-title">1. 选择要检测的机场</span>
+          <span class="muted" id="selectedNodeHint">已选 0 个节点</span>
+        </div>
+        <div class="airports-grid" id="airportsGrid"></div>
+
+        <!-- Options & Run Card -->
+        <div class="panel options-panel">
+          <div class="opt-row">
+            <div class="opt-group">
+              <div class="opt-label">检测服务（无登录检测）</div>
+              <div class="checks">
+                <label class="chk"><input type="checkbox" id="chkGemini" checked/><span>Gemini</span></label>
+                <label class="chk"><input type="checkbox" id="chkOpenai" checked/><span>OpenAI</span></label>
+                <label class="chk"><input type="checkbox" id="chkClaude" checked/><span>Claude</span></label>
+                <label class="chk"><input type="checkbox" id="chkMsCopilot" checked/><span>MS Copilot</span></label>
+                <label class="chk"><input type="checkbox" id="chkGhCopilot" checked/><span>GH Copilot</span></label>
+                <label class="chk"><input type="checkbox" id="chkUpload"/><span>上行测速</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="opt-row split">
+            <div class="opt-group inline-controls">
+              <div class="field">
+                <label for="selMode">检测模式</label>
+                <select id="selMode">
+                  <option value="quick">快速模式（只测解锁 + 4次延迟，省流量）</option>
+                  <option value="balanced" selected>均衡模式（6次延迟 + 2MB 测速）</option>
+                  <option value="full">完整模式（8次延迟 + 5MB 测速）</option>
+                </select>
+              </div>
+              <div class="field" id="speedScopeField">
+                <label for="selSpeedScope">测速范围</label>
+                <select id="selSpeedScope">
+                  <option value="all" selected>全部存活节点（推荐）</option>
+                  <option value="latency_top">Top N（延迟/稳定性优先）</option>
+                  <option value="ai_top">Top N（AI 可用优先）</option>
+                  <option value="none">不测速（仅测解锁与延迟）</option>
+                </select>
+              </div>
+              <div class="field small hidden" id="topNField">
+                <label for="inpTopN">Top N 数量</label>
+                <input type="number" id="inpTopN" min="1" max="200" value="15"/>
+              </div>
+              <div class="field small">
+                <label for="inpWorkers">并发数</label>
+                <input type="number" id="inpWorkers" min="2" max="16" value="8"/>
+              </div>
+            </div>
+
+            <div class="run-actions">
+              <button class="btn primary lg" id="btnStart">开始检测</button>
+              <button class="btn danger lg hidden" id="btnStop">停止并清理</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="panel progress-panel">
+          <div class="prog-head">
+            <div class="prog-text" id="stageText">等待开始检测</div>
+            <div class="prog-meta" id="progMeta">0% · 0.0 s</div>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="progFill" style="width:0%"></div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat"><div class="stat-val" id="stTotal">0</div><div class="stat-lbl">已测 / 节点</div></div>
+            <div class="stat"><div class="stat-val ok" id="stAlive">0</div><div class="stat-lbl">存活节点</div></div>
+            <div class="stat"><div class="stat-val ok" id="stGemini">0</div><div class="stat-lbl">Gemini 可用</div></div>
+            <div class="stat"><div class="stat-val ok" id="stOpenai">0</div><div class="stat-lbl">OpenAI 可用</div></div>
+            <div class="stat"><div class="stat-val ok" id="stClaude">0</div><div class="stat-lbl">Claude 可用</div></div>
+            <div class="stat"><div class="stat-val accent" id="stCopilot">0</div><div class="stat-lbl">双 Copilot 可用</div></div>
+            <div class="stat"><div class="stat-val accent" id="stBestSpeed">-</div><div class="stat-lbl">最快下行速度</div></div>
+          </div>
+        </div>
+
+        <!-- Results Toolbar -->
+        <div class="results-toolbar">
+          <div class="filters">
+            <input type="search" id="searchBox" placeholder="搜索节点名 / 机场 / 出口国家..."/>
+            <button class="chip active" data-filter="all">全部</button>
+            <button class="chip" data-filter="allai">AI 全通</button>
+            <button class="chip" data-filter="gemini">Gemini</button>
+            <button class="chip" data-filter="openai">OpenAI</button>
+            <button class="chip" data-filter="claude">Claude</button>
+            <button class="chip" data-filter="copilot">双 Copilot</button>
+            <button class="chip" data-filter="noloss">0% 丢包</button>
+            <button class="chip" data-filter="lowmul">低倍率</button>
+          </div>
+          <div class="exports">
+            <button class="btn secondary sm" id="btnExpHtml" disabled>导出 HTML</button>
+            <button class="btn secondary sm" id="btnExpCsv" disabled>导出 CSV</button>
+            <button class="btn secondary sm" id="btnExpYaml" disabled>导出优选组 YAML</button>
+          </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="panel table-panel">
+          <table id="resultTable">
+            <thead>
+              <tr>
+                <th data-sort="score">评分</th>
+                <th data-sort="airport">机场</th>
+                <th data-sort="name">节点名称</th>
+                <th data-sort="type">协议</th>
+                <th data-sort="multiplier">倍率</th>
+                <th data-sort="cf_loc">出口</th>
+                <th>Gemini</th>
+                <th>OpenAI</th>
+                <th>Claude</th>
+                <th>MS Copilot</th>
+                <th>GH Copilot</th>
+                <th data-sort="p50_ms">P50</th>
+                <th data-sort="p95_ms">P95</th>
+                <th data-sort="loss_pct">丢包</th>
+                <th data-sort="down_mbs">下行</th>
+                <th data-sort="up_mbs">上行</th>
+              </tr>
+            </thead>
+            <tbody id="resultBody">
+              <tr><td colspan="16" class="empty-cell">勾选上方机场后点击“开始检测”，结果将实时显示在这里</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- History View -->
+      <section class="view" id="view-history">
+        <header class="topbar">
+          <div>
+            <h1>历史检测报告</h1>
+            <p class="subtitle">自动保存在本地 AppData（已脱敏，不含订阅链接与密钥），便于对比白天 vs 晚高峰</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn secondary" id="btnReloadHistory">刷新列表</button>
+            <button class="btn secondary" id="btnOpenReports">打开报告目录</button>
+          </div>
+        </header>
+        <div class="panel table-panel">
+          <table>
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>机场</th>
+                <th>总节点</th>
+                <th>存活</th>
+                <th>Gemini</th>
+                <th>OpenAI</th>
+                <th>Claude</th>
+                <th>模式</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="9" class="empty-cell">暂无历史报告</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- About View -->
+      <section class="view" id="view-about">
+        <header class="topbar">
+          <div>
+            <h1>安全设计与检测说明</h1>
+            <p class="subtitle">透明、隔离、只读、脱敏</p>
+          </div>
+        </header>
+        <div class="about-grid">
+          <div class="panel about-card">
+            <h3>隔离与隐私保护</h3>
+            <ul>
+              <li>启动独立内置的官方开源 <code>mihomo</code> 内核，监听随机 <code>127.0.0.1</code> 高端口，<strong>不改系统代理、不开 TUN、不需管理员权限</strong>。</li>
+              <li>对本机 FlClash <code>database.sqlite</code> 和 <code>profiles/*.yaml</code> 全程<strong>只读读取</strong>，且不查询订阅 <code>url</code> 列。</li>
+              <li>临时运行 YAML 存放在 <code>%LOCALAPPDATA%\NodeChecker\temp\</code>，检测结束、手动停止或窗口关闭后自动杀进程并删除。</li>
+              <li>导出的 HTML / CSV / JSON / FlClash 策略组均<strong>不含任何密码、UUID、密钥、订阅链接或节点域名</strong>。</li>
+            </ul>
+          </div>
+          <div class="panel about-card">
+            <h3>判定边界与常见状态</h3>
+            <ul>
+              <li><strong>可用（绿色）</strong>：页面/API 返回正常且出口与平台地区码不在封锁列表。</li>
+              <li><strong>送中/风险（橙色）</strong>：如 Cloudflare 显示 <code>SG</code>，但 Google <code>GL=RU</code> 或 Bing 跳 <code>cn.bing.com</code>，使用时极易被判未开放地区。</li>
+              <li><strong>风控/验证（黄色）</strong>：触发 Google <code>/sorry</code> 或 Cloudflare 人机盾，共享出口较常见。</li>
+              <li><strong>不支持（红色）</strong>：明确返回地区不可用页面或 API <code>403</code> 封锁。</li>
+              <li>无登录检测可排除 ~90% 不可用节点；若账号仍提示地区不支持，请同时排查账号归属地区与浏览器定位/缓存。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Subscription URL Modal -->
+  <div class="modal-backdrop hidden" id="subModal">
+    <div class="modal">
+      <h3>导入订阅链接（仅内存解析）</h3>
+      <p class="muted">订阅链接仅用于本次拉取节点，不会写入硬盘或任何导出报告。</p>
+      <div class="field">
+        <label for="subLabel">显示名称（可选）</label>
+        <input type="text" id="subLabel" placeholder="例如：备用机场"/>
+      </div>
+      <div class="field">
+        <label for="subUrl">订阅 URL</label>
+        <input type="text" id="subUrl" placeholder="https://..."/>
+      </div>
+      <div class="modal-err hidden" id="subErr"></div>
+      <div class="modal-actions">
+        <button class="btn secondary" id="btnSubCancel">取消</button>
+        <button class="btn primary" id="btnSubConfirm">拉取并添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Node Detail Drawer -->
+  <div class="drawer-backdrop hidden" id="detailModal">
+    <div class="drawer">
+      <div class="drawer-head">
+        <h3 id="detailTitle">节点详情</h3>
+        <button class="btn secondary sm" id="btnDetailClose">关闭</button>
+      </div>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

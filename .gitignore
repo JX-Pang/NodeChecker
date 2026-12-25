@@ -1,0 +1,28 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Build & packaging outputs
+build/
+dist/
+*.spec
+
+# Bundled large binary (download official mihomo into bin/ before building)
+bin/mihomo.exe
+bin/*.zip
+bin/*.gz
+
+# Runtime / local data
+temp/
+reports/
+*.log
+*.local.yaml
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
