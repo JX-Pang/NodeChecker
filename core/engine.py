@@ -151,7 +151,7 @@ class CheckEngine:
                         "cf_ip_masked": tr["cf_ip_masked"],
                         "cf_loc": tr["cf_loc"],
                         "cf_colo": tr["cf_colo"],
-                        "note": "" if tr["alive"] else "连接超时 / 无法访问 204",
+                        "note": "" if tr["alive"] else (tr.get("fail_reason") or "连接超时 / 无法访问 204"),
                     })
                     row["score"] = compute_score(row, options)
                     rows_by_idx[it["_idx"]] = row

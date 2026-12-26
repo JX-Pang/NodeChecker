@@ -249,6 +249,7 @@
               <li><strong>风控/验证（黄色）</strong>：触发 Google <code>/sorry</code> 或 Cloudflare 人机盾，共享出口较常见。</li>
               <li><strong>不支持（红色）</strong>：明确返回地区不可用页面或 API <code>403</code> 封锁。</li>
               <li>无登录检测可排除 ~90% 不可用节点；若账号仍提示地区不支持，请同时排查账号归属地区与浏览器定位/缓存。</li>
+              <li><strong>为何与 FlClash 体感有差异？</strong>FlClash 中的 <code>Auto</code> / <code>US Fixed IP</code> / <code>Balancer</code> 等是<strong>多节点故障转移策略组</strong>（且会复用已有长连接）；本工具逐个冷启动检测<strong>单个原始节点</strong>，对动态 DNS 混杂失效 IP 或高丢包节点会更严格地暴露 <code>502</code>/超时问题。</li>
             </ul>
           </div>
         </div>

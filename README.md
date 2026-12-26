@@ -76,6 +76,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 默认会通过 PyInstaller `--onedir --windowed` 生成绿色免安装文件夹到你的桌面 `Desktop\NodeChecker\`（双击 `NodeChecker.exe` 即可运行）。
 
+> 也可以直接从本仓库 [Releases](https://github.com/JX-Pang/NodeChecker/releases) 页面下载打包好的 Windows 64 位绿色免安装版压缩包。
+
 ## 安全与检测边界说明
 
 - **隔离运行**：运行时仅在 `%LOCALAPPDATA%\NodeChecker\temp\` 生成随机临时配置并监听随机 `127.0.0.1` 高端口，使用阿里/腾讯 DoH 解析节点域名；正常结束、手动停止或关闭窗口后自动终止子进程并删除临时配置。
@@ -84,6 +86,6 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 ## 开源许可与致谢
 
-- 源代码采用 [MIT License](LICENSE)。
-- 运行时依赖 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) 作为独立代理转发内核（本仓库未内置其二进制文件，请自行从官方 Releases 获取）。
+- 本项目源代码采用 [MIT License](LICENSE)。
+- 运行时依赖 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)（GPL-3.0）作为独立代理转发内核；本源码仓库未提交其二进制文件。GitHub Release 绿色免安装压缩包中随附的 `_internal/bin/mihomo.exe` 为未经修改的官方 [v1.19.36](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36) 发布版，遵循 GPL-3.0 协议，可从上述官方仓库获取其完整源代码。
 - 本工具仅用于个人网络性能与连通性诊断，请遵守当地法律法规及各服务条款。

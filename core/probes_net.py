@@ -41,19 +41,38 @@ def mask_ip(ip: str) -> str:
     return ip
 
 
-def probe_alive_and_trace(port: int, timeout_204: float = 6.0, timeout_trace: float = 8.0) -> Dict[str, Any]:
-    """Stage 0: quick liveness check + Cloudflare exit trace."""
+def probe_alive_and_trace(port: int, timeout_204: float = 7.0, timeout_trace: float = 8.0) -> Dict[str, Any]:
+    """Stage 0: liveness check (multi-endpoint retry) + Cloudflare exit trace."""
     s = make_session(port)
     rtts: List[int] = []
+    last_reason = ""
+    probe_urls = (
+        "http://www.gstatic.com/generate_204",
+        "http://cp.cloudflare.com/generate_204",
+        "http://www.gstatic.com/generate_204",
+    )
     try:
-        for _ in range(2):
+        for i, url in enumerate(probe_urls):
             t0 = time.perf_counter()
             try:
-                with s.get("http://cp.cloudflare.com/generate_204", timeout=timeout_204, headers={"Connection": "close"}) as r:
+                with s.get(url, timeout=timeout_204, headers={"Connection": "close"}) as r:
                     if r.status_code in (200, 204):
                         rtts.append(int((time.perf_counter() - t0) * 1000))
-            except Exception:
-                pass
+                        # If first try succeeded, stop early to keep fast nodes snappy
+                        if i == 0:
+                            break
+                    elif r.status_code == 502:
+                        last_reason = "代理返回 502（节点入口超时或握手被断开）"
+                    else:
+                        last_reason = f"探测返回 HTTP {r.status_code}"
+            except Exception as e:
+                msg = str(e).lower()
+                if "timed out" in msg or "timeout" in msg:
+                    last_reason = "连接超时"
+                else:
+                    last_reason = "连接中断 / 握手失败"
+            if not rtts and i < len(probe_urls) - 1:
+                time.sleep(0.35)
 
         if not rtts:
             return {
@@ -63,6 +82,7 @@ def probe_alive_and_trace(port: int, timeout_204: float = 6.0, timeout_trace: fl
                 "cf_ip_masked": "",
                 "cf_loc": "",
                 "cf_colo": "",
+                "fail_reason": last_reason or "无法访问 204 探测页",
             }
 
         cf_ip = ""
@@ -85,6 +105,7 @@ def probe_alive_and_trace(port: int, timeout_204: float = 6.0, timeout_trace: fl
             "cf_ip_masked": mask_ip(cf_ip),
             "cf_loc": cf_loc,
             "cf_colo": cf_colo,
+            "fail_reason": "",
         }
     finally:
         s.close()
@@ -107,11 +128,16 @@ def probe_stability(port: int, count: int = 6, timeout: float = 5.0) -> Dict[str
     """Stage 2: multi-sample latency, P50/P95, jitter and failure rate."""
     s = make_session(port)
     samples: List[Optional[int]] = []
+    probe_urls = (
+        "http://www.gstatic.com/generate_204",
+        "http://cp.cloudflare.com/generate_204",
+    )
     try:
-        for _ in range(count):
+        for i in range(count):
+            url = probe_urls[i % len(probe_urls)]
             t0 = time.perf_counter()
             try:
-                with s.get("http://cp.cloudflare.com/generate_204", timeout=timeout, headers={"Connection": "close"}) as r:
+                with s.get(url, timeout=timeout, headers={"Connection": "close"}) as r:
                     if r.status_code in (200, 204):
                         samples.append(int((time.perf_counter() - t0) * 1000))
                     else:

@@ -101,7 +101,7 @@ class MihomoRunner:
             "log-level": "silent",
             "ipv6": False,
             "unified-delay": True,
-            "tcp-concurrent": False,
+            "tcp-concurrent": True,
             "tun": {"enable": False},
             "dns": {
                 "enable": True,
@@ -111,6 +111,7 @@ class MihomoRunner:
                 "nameserver": ["223.5.5.5", "119.29.29.29"],
                 "proxy-server-nameserver": [
                     "https://223.5.5.5/dns-query",
+                    "https://1.12.12.12/dns-query",
                     "https://doh.pub/dns-query",
                     "223.5.5.5",
                     "119.29.29.29",

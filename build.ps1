@@ -70,6 +70,12 @@ NodeChecker — 机场节点 AI 可用性与网络性能检测工具（绿色免
   （需系统自带 Edge WebView2 运行时，Windows 10/11 通常已预装）。
 - 如某个节点在未登录检测中显示“可用”，但登录账号后仍提示地区未开放，
   请检查该账号自身的归属国家/地区设置或浏览器定位与缓存。
+
+第三方组件说明：
+- _internal\bin\mihomo.exe 为未经修改的官方 MetaCubeX/mihomo v1.19.36 原版发布文件，
+  遵循 GPL-3.0 开源协议，源代码与发布页见：
+  https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.36
+  （原始官方压缩包 SHA256: DB4F54DE11EBC2E8DCFEB1FE5BEE722A4CDCAFE66C5F79FC652A55AD98911609）
 "@
 [System.IO.File]::WriteAllText((Join-Path $targetDir "使用说明.txt"), $readme, [System.Text.Encoding]::UTF8)
 
